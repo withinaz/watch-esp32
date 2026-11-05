@@ -67,7 +67,9 @@ dit sans détour.
 | ✅ | Assistant vocal | protocole XiaoZhi : appairage OTA, WebSocket, Opus 24 kHz |
 | ✅ | Musique générative | séquenceur pentatonique, synthèse de corde pincée, sans réseau |
 | ✅ | Labyrinthe | Perplexe : dix niveaux générés sur 19 × 17 cases, pilotés par la centrale inertielle |
-| ⚠️ | Tactile dans les apps | fonctionne dans le lanceur, Paramètres et Perplexe ; inopérant dans Assistant |
+| ✅ | Fond d'écran Guerre | missiles sur une carte du monde pixel art, cratères, « THE END » et remise à zéro |
+| ✅ | Jeu de combat | Fight : deux combattants, un doigt sur l'un déclenche son attaque |
+| ⚠️ | Tactile dans les apps | fonctionne dans le lanceur, Paramètres, Perplexe, Guerre et Fight ; inopérant dans Assistant |
 
 ## Flasher en une minute
 
@@ -87,14 +89,14 @@ partition `nvs` : les identifiants WiFi de la montre survivent. Options :
 sans écrire), `-Port COM7` si la carte n'est pas détectée.
 
 ```
-  montre.bin              3 589 296 bytes  @ 0x200000 sha256 51ca2508dba666b3...
+  montre.bin              3 794 080 bytes  @ 0x200000 sha256 c7fcf2bffcca6085...
 ```
 
 Équivalent manuel :
 
 ```powershell
 python -m esptool --chip esp32s3 -p COM4 -b 921600 --before default_reset `
-  --after hard_reset write_flash 0x200000 v4.0\montre.bin
+  --after hard_reset write_flash 0x200000 v7.1\montre.bin
 ```
 
 Journal de démarrage attendu :
@@ -120,7 +122,7 @@ $env:IDF_PATH = 'C:\Espressif\frameworks\esp-idf-v5.5.1'
 & "$env:IDF_PATH\export.ps1"
 
 cd watch-esp32
-idf.py build           # -> build/montre.bin, 3 589 296 octets
+idf.py build           # -> build/montre.bin, 3 794 080 octets
 idf.py -p COM4 -b 921600 flash monitor
 ```
 
@@ -128,7 +130,7 @@ Ne **jamais** lancer `idf.py set-target` sur un projet existant : cela
 régénère `sdkconfig` et perd les réglages de la carte (PSRAM octal à 80 MHz,
 flash 32 Mo, jeu de polices LVGL). La cible est déjà `esp32s3`.
 
-## Les quatre applications
+## Les six applications
 
 **Paramètres** — sept pages : WiFi (scan, RSSI, saisie du mot de passe),
 Affichage, Son, Horloge, Capteurs, Stockage, Appareil. Toutes les valeurs sont
@@ -161,6 +163,21 @@ la bille glisse le long des murs au lieu de s'y coller. Seuls l'ancien et le
 nouveau rectangle de la bille sont repeints, et les murs sont fusionnés en
 segments horizontaux — une quatre-vingtaine d'objets, pas 300.
 
+**Guerre** — un fond d'écran génératif plutôt qu'un jeu : des missiles partent
+de la mer et tombent sur une carte du monde en pixel art, chaque impact laissant
+un cratère. Quand 90 % des cases de terre en portent un (723 sur 804), la guerre
+s'arrête, **THE END** s'affiche au-dessus d'une carte figée pendant trois
+secondes, puis tout repart de zéro — carte neuve, jauges à zéro, nouvelle paire
+de continents. Figer la carte évite de redessiner le texte à chaque image : le
+rythme tombait sinon à ~12 i/s.
+
+**Fight** — deux combattants, Ryo et Kai, sur un canevas. Un doigt sur l'un
+déclenche son attaque, à l'**appui** et non au relâchement : un jeu de combat
+doit répondre au premier contact. Y arriver a coûté le correctif de la v7.1 — un
+`lv_canvas` n'est pas cliquable par défaut, les appuis remontaient donc au
+parent sans jamais atteindre le gestionnaire ; il fallait
+`LV_OBJ_FLAG_CLICKABLE`, exactement comme le plateau de Perplexe.
+
 ## Les 25 pièges déjà payés
 
 La plupart des projets embarqués documentent ce qui marche. Celui-ci documente
@@ -182,7 +199,7 @@ mesure qui l'a identifié, et le correctif.
 | [`docs/flash.md`](docs/flash.md) | partitions, mise à jour de l'app seule, retour à l'usine |
 | [`docs/board.md`](docs/board.md) | brochage, adresses I2C, écran et audio, découpage du flash |
 | [`docs/interface.md`](docs/interface.md) | constantes d'interface figées, charte des icônes, liste des patchs |
-| [`docs/adding-an-app.md`](docs/adding-an-app.md) | ajouter une quatrième app : classe, icône, enregistrement, le piège des 452 px |
+| [`docs/adding-an-app.md`](docs/adding-an-app.md) | ajouter une application : classe, icône, enregistrement, le piège des 452 px |
 | [`docs/assistant.md`](docs/assistant.md) | protocole XiaoZhi, chaîne audio, serveur perroquet, modes d'échec |
 | [`docs/diagnostics.md`](docs/diagnostics.md) | capture série, captures d'écran, compteur par ligne, options d'autotest |
 | [`docs/versions.md`](docs/versions.md) | ce que chaque version a changé, y compris les abandonnées |
@@ -192,11 +209,12 @@ mesure qui l'a identifié, et le correctif.
 
 ## Limites connues
 
-Liste honnête, à jour en v4.0 :
+Liste honnête, à jour en v7.1 :
 
 - **Le tactile ne répond pas dans l'app Assistant**, et seulement là : le
-  lanceur, Paramètres et Perplexe reçoivent le doigt. Le défaut est donc dans
-  cette application, pas dans le routeur d'événements. Elle n'a **aucun bouton
+  lanceur, Paramètres, Perplexe, Guerre et Fight reçoivent le doigt. Le défaut
+  est donc dans cette application, pas dans le routeur d'événements. Elle n'a
+  **aucun bouton
   retour** : on en sort en redémarrant la montre (RST). Trouver la cause reste
   le premier point de la feuille de route.
 - **2 ou 3 lignes de pixels peuvent rester tout en haut** quand une app est
@@ -215,10 +233,11 @@ Liste honnête, à jour en v4.0 :
 ## Versionnage
 
 `MAJEUR.MINEUR.CORRECTIF`, avec une règle propre au projet : le **MAJEUR
-n'augmente qu'à l'ajout d'une application** au lanceur. La v4.0 est la
-quatrième génération (Paramètres, Assistant, Musique, Perplexe) ; les cinq
-révisions de v3.0 à v3.5 étaient de la finition, pas des fonctionnalités.
-Chaque incrément est étiqueté, décrit dans [`CHANGELOG.md`](CHANGELOG.md) et
+n'augmente qu'à l'ajout d'une application** au lanceur. La v7.1 est la sixième
+génération (Paramètres, Assistant, Musique, Perplexe, Guerre, Fight) ; les
+révisions intermédiaires étaient de la finition et des correctifs, pas des
+fonctionnalités. Chaque incrément est étiqueté, décrit dans
+[`CHANGELOG.md`](CHANGELOG.md) et
 livré avec un binaire vérifié — voir [`docs/versioning.md`](docs/versioning.md).
 
 ## Crédits et licence

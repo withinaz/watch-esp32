@@ -28,7 +28,7 @@ table only change when the layout itself changes — which it does not, because
 ```powershell
 python -m esptool --chip esp32s3 -p COM4 -b 921600 --before default_reset `
   --after hard_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 32MB `
-  0x200000 firmware\v3.5\montre.bin
+  0x200000 firmware\v7.1\montre.bin
 ```
 
 `--flash_mode dio` is required even though the flash runs in QIO: with octal
@@ -40,9 +40,9 @@ Full write:
 ```powershell
 python -m esptool --chip esp32s3 -p COM4 -b 921600 --before default_reset `
   --after hard_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 32MB `
-  0x0      firmware\v3.5\bootloader.bin `
-  0x8000   firmware\v3.5\partition-table.bin `
-  0x200000 firmware\v3.5\montre.bin
+  0x0      firmware\v7.1\bootloader.bin `
+  0x8000   firmware\v7.1\partition-table.bin `
+  0x200000 firmware\v7.1\montre.bin
 ```
 
 ## Finding the port

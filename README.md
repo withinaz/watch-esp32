@@ -68,7 +68,9 @@ it says so plainly.
 | ✅ | Voice assistant | XiaoZhi protocol: OTA pairing, WebSocket, Opus 24 kHz |
 | ✅ | Generative music | Pentatonic sequencer, plucked-string synthesis, no network |
 | ✅ | Marble maze | Perplexe: ten generated levels on a 19 × 17 board, steered by the IMU |
-| ⚠️ | Touch inside apps | Works in the launcher, Settings and Perplexe; no response in the Assistant — see [limitations](#known-limitations) |
+| ✅ | War wallpaper | Guerre: missiles over a pixel-art world map, craters, "THE END" and a reset |
+| ✅ | Fighting game | Fight: two fighters, and a finger on one throws its attack |
+| ⚠️ | Touch inside apps | Works in the launcher, Settings, Perplexe, Guerre and Fight; no response in the Assistant — see [limitations](#known-limitations) |
 
 ## Flash it in a minute
 
@@ -88,14 +90,14 @@ the bootloader and partition table too, `-DryRun` to verify without writing,
 `-Port COM7` if the board is not auto-detected.
 
 ```
-  montre.bin              3 589 296 bytes  @ 0x200000 sha256 51ca2508dba666b3...
+  montre.bin              3 794 080 bytes  @ 0x200000 sha256 c7fcf2bffcca6085...
 ```
 
 Manual equivalent:
 
 ```powershell
 python -m esptool --chip esp32s3 -p COM4 -b 921600 --before default_reset `
-  --after hard_reset write_flash 0x200000 v4.0\montre.bin
+  --after hard_reset write_flash 0x200000 v7.1\montre.bin
 ```
 
 Expected boot log, in order:
@@ -122,7 +124,7 @@ $env:IDF_PATH = 'C:\Espressif\frameworks\esp-idf-v5.5.1'
 
 # 2. Build
 cd watch-esp32
-idf.py build           # -> build/montre.bin, 3 589 296 bytes
+idf.py build           # -> build/montre.bin, 3 794 080 bytes
 
 # 3. Flash
 idf.py -p COM4 -b 921600 flash monitor
@@ -142,6 +144,8 @@ flowchart TB
     A["app_assistant.cpp<br/>+ xiaozhi_client.cpp"]
     U["app_music.cpp<br/>sequencer + synthesis"]
     P["app_perplexe.cpp<br/>maze + IMU steering"]
+    W["app_war.cpp<br/>missiles + world map"]
+    F["app_fight.cpp<br/>two fighters, touch"]
   end
   subgraph shell["Shell — esp-brookesia 0.5.0 (vendored, patched)"]
     L["launcher · one app per page"]
@@ -161,7 +165,7 @@ status bar root object). Replacing it with the registry version silently
 breaks the launcher layout and the status bar colour. The patch list is in
 [`docs/interface.md`](docs/interface.md#5-exact-list-of-component-patches).
 
-## The four apps
+## The six apps
 
 ### Paramètres — the settings app
 
@@ -207,6 +211,23 @@ against the grid, so the ball slides along walls instead of sticking to them.
 Only the ball's old and new rectangles are repainted; the walls are merged
 into horizontal segments, about 80 objects rather than 300.
 
+### Guerre — a war that ends
+
+A generative wallpaper rather than a game: missiles rise from the sea and fall
+on a pixel-art world map, each impact leaving a crater. When 90 % of the land
+cells carry one (723 of 804), the war stops, **THE END** appears over a frozen
+map for three seconds, then everything resets — new map, gauges at zero, a
+fresh pair of continents. Freezing the map avoids repainting the text on every
+frame; otherwise the rate fell to about 12 fps.
+
+### Fight — a fighting game played with a finger
+
+Two fighters, Ryo and Kai, on a canvas. A finger on one throws its attack, on
+**press** rather than on release, because a fighting game has to answer on first
+contact. Getting there cost the v7.1 fix: an `lv_canvas` is not clickable by
+default, so taps bubbled up to the parent without ever reaching the handler —
+the board needed `LV_OBJ_FLAG_CLICKABLE`, exactly as Perplexe's does.
+
 ## The part that is actually useful: 25 paid-for pitfalls
 
 Most embedded projects document what works. This one also documents what cost
@@ -237,7 +258,7 @@ A sample:
 | [`docs/flash.md`](docs/flash.md) | Partitions, app-only updates, factory restore, verifying a flash |
 | [`docs/board.md`](docs/board.md) | Pinout, I2C addresses, display and audio wiring, flash layout |
 | [`docs/interface.md`](docs/interface.md) | Frozen UI constants: status bar geometry, launcher, icon charter, patch list |
-| [`docs/adding-an-app.md`](docs/adding-an-app.md) | Add a fifth app: class, icon, registration, the 452 px trap |
+| [`docs/adding-an-app.md`](docs/adding-an-app.md) | Add an application: class, icon, registration, the 452 px trap |
 | [`docs/assistant.md`](docs/assistant.md) | XiaoZhi protocol, audio chain, mock server, failure modes |
 | [`docs/diagnostics.md`](docs/diagnostics.md) | Serial capture, screen dumps, per-row flush counter, autotest build flags |
 | [`docs/versions.md`](docs/versions.md) | What every version changed and why, including the abandoned ones |
@@ -247,10 +268,10 @@ A sample:
 
 ## Known limitations
 
-Honest list, current as of v4.0:
+Honest list, current as of v7.1:
 
 - **Touch does not respond inside the Assistant app**, and only there: the
-  launcher, Settings and Perplexe all receive the finger. That locates the
+  launcher, Settings, Perplexe, Guerre and Fight all receive the finger. That locates the
   defect in that one application rather than in the shell. It has **no back
   button**: you leave it by restarting the watch (RST). Finding the cause is
   the top item of the roadmap.
@@ -272,9 +293,10 @@ Honest list, current as of v4.0:
 ## Versioning
 
 `MAJOR.MINOR.PATCH`, and the project has its own rule for `MAJOR`: **it only
-increases when an application is added to the launcher.** v4.0 is the fourth
-generation (Paramètres, Assistant, Musique, Perplexe); the five revisions from
-v3.0 to v3.5 were polish, not features. Every increment is tagged, described in
+increases when an application is added to the launcher.** v7.1 is the sixth
+generation (Paramètres, Assistant, Musique, Perplexe, Guerre, Fight); the
+revisions in between were polish and fixes, not features. Every increment is
+tagged, described in
 [`CHANGELOG.md`](CHANGELOG.md), and shipped with a verified binary — see
 [`docs/versioning.md`](docs/versioning.md).
 
